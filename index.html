@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Denaturant Calc</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Denaturant Calc">
+<meta name="theme-color" content="#1f6f3f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#f2f4f3; --card:#ffffff; --text:#1b1f1d; --muted:#5d6762; --border:#d4dad7;
+    --accent:#1f6f3f; --header:#d9f2d0; --input:#eeeeee;
+    --ok-bg:#d9f2d0; --ok-text:#14532d; --bad-bg:#fde2e1; --bad-text:#8a1c14; --warn:#b45309;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121513; --card:#1c211e; --text:#e8ece9; --muted:#9aa59f; --border:#333b37;
+      --accent:#4fbf7a; --header:#1f3a28; --input:#262c29;
+      --ok-bg:#163a24; --ok-text:#9be3b4; --bad-bg:#43191a; --bad-text:#ffb4ad; --warn:#f5b04a;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:520px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+  .title{background:var(--header);border:1px solid var(--border);border-radius:14px;
+    padding:14px 16px;text-align:center}
+  .title h1{margin:0;font-size:1.2rem}
+  .title p{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:16px;margin-top:14px}
+  .card h2{margin:0 0 12px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .field{position:relative}
+  input{width:100%;font-size:1.25rem;padding:12px 34px 12px 12px;border-radius:10px;
+    border:1px solid var(--border);background:var(--input);color:var(--text);
+    -webkit-appearance:none;appearance:none}
+  input:focus{outline:3px solid var(--accent);outline-offset:1px}
+  .unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);
+    pointer-events:none;font-size:1.05rem}
+  .result{margin-top:14px;border-radius:14px;padding:18px;text-align:center;
+    border:2px solid var(--border);background:var(--card)}
+  .result.ok{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-text)}
+  .result.bad{background:var(--bad-bg);color:var(--bad-text);border-color:var(--bad-text)}
+  .result .lbl{font-size:.85rem;font-weight:600}
+  .result .val{font-size:2.6rem;font-weight:800;margin:4px 0}
+  .result .status{font-weight:700}
+  .msg{color:var(--warn);font-size:.9rem;margin-top:10px;min-height:1.2em}
+  .details{font-size:.85rem;color:var(--muted);margin-top:10px;line-height:1.5}
+  button{margin-top:14px;width:100%;padding:12px;font-size:1rem;border-radius:10px;
+    border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:600}
+  button:focus{outline:3px solid var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap" id="denatApp">
+  <div class="title">
+    <h1>Denaturant Dilution Calculator</h1>
+    <p>200 Tank to Final Tank &middot; Accounts for 15% 200 Tank low cutoff &middot; Limit 1.96&ndash;2.49%</p>
+  </div>
+
+  <form class="card" id="formFinal" autocomplete="off">
+    <h2>Final Tank</h2>
+    <div class="row">
+      <div class="field">
+        <label for="ftLevel">Tank %</label>
+        <input id="ftLevel" type="text" inputmode="decimal" value="42.76">
+        <span class="unit">%</span>
+      </div>
+      <div class="field">
+        <label for="ftDen">Denaturant %</label>
+        <input id="ftDen" type="text" inputmode="decimal" value="2.10">
+        <span class="unit">%</span>
+      </div>
+    </div>
+  </form>
+
+  <form class="card" id="formTransfer" autocomplete="off">
+    <h2>Transfer (200 Tank)</h2>
+    <div class="row">
+      <div class="field">
+        <label for="trLevel">Tank %</label>
+        <input id="trLevel" type="text" inputmode="decimal" value="66.46">
+        <span class="unit">%</span>
+      </div>
+      <div class="field">
+        <label for="trDen">Denaturant SP %</label>
+        <input id="trDen" type="text" inputmode="decimal" value="2.20">
+        <span class="unit">%</span>
+      </div>
+    </div>
+  </form>
+
+  <div class="result" id="result" aria-live="polite">
+    <div class="lbl">Final Denaturant %</div>
+    <div class="val" id="resVal">&ndash;</div>
+    <div class="status" id="resStatus"></div>
+  </div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="details" id="details"></div>
+
+  <button type="button" id="clearBtn">Clear</button>
+</div>
+
+<script>
+(function(){
+  var root = document.getElementById('denatApp');
+  var FINAL_CAP = 750000;      // Final tank capacity (gal) - from workbook formula
+  var TRANSFER_CAP = 165000;   // 200 tank capacity (gal) - from workbook formula
+  var CUTOFF = 15;             // 200 tank low cutoff (%)
+  var LOW = 1.96, HIGH = 2.49; // Final denaturant limits (%)
+
+  var ids = ['ftLevel','ftDen','trLevel','trDen'];
+  var el = {};
+  ids.forEach(function(id){ el[id] = root.querySelector('#'+id); });
+  var resBox = root.querySelector('#result'), resVal = root.querySelector('#resVal'),
+      resStatus = root.querySelector('#resStatus'), msg = root.querySelector('#msg'),
+      details = root.querySelector('#details');
+
+  function num(id){
+    var s = el[id].value.replace(/[%\s,]/g,'');
+    if (s === '') return null;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function fmt(n, d){ return n.toLocaleString('en-US',{minimumFractionDigits:d, maximumFractionDigits:d}); }
+
+  function reset(text){
+    resBox.className = 'result';
+    resVal.textContent = '\u2013';
+    resStatus.textContent = '';
+    details.textContent = '';
+    msg.textContent = text || '';
+  }
+
+  function calc(){
+    var v = {};
+    for (var i=0;i<ids.length;i++){
+      var n = num(ids[i]);
+      if (n === null) return reset('Enter all four values.');
+      if (isNaN(n)) return reset('Values must be numbers.');
+      if (n < 0 || n > 100) return reset('Values must be between 0 and 100%.');
+      v[ids[i]] = n;
+    }
+    var finalGal = (v.ftLevel/100) * FINAL_CAP;
+    var transGal = ((v.trLevel - CUTOFF)/100) * TRANSFER_CAP;
+    var warn = '';
+    if (transGal < 0){
+      warn = '200 Tank is below the 15% low cutoff \u2014 no transferable volume.';
+      transGal = 0;
+    }
+    var total = finalGal + transGal;
+    if (total <= 0) return reset(warn || 'No volume in either tank.');
+
+    var result = (finalGal*v.ftDen + transGal*v.trDen) / total;
+    var inSpec = result >= LOW && result <= HIGH;
+
+    resVal.textContent = fmt(result, 2) + '%';
+    resBox.className = 'result ' + (inSpec ? 'ok' : 'bad');
+    resStatus.textContent = inSpec ? 'Within limit (1.96 \u2013 2.49%)'
+      : (result < LOW ? 'LOW \u2014 below 1.96%' : 'HIGH \u2014 above 2.49%');
+    msg.textContent = warn;
+    details.innerHTML = 'Final tank volume: ' + fmt(finalGal,0) + ' gal<br>' +
+      'Transfer volume (above 15%): ' + fmt(transGal,0) + ' gal<br>' +
+      'Combined volume: ' + fmt(total,0) + ' gal';
+  }
+
+  ids.forEach(function(id){
+    el[id].addEventListener('input', calc);
+    el[id].addEventListener('focus', function(){ this.select(); });
+  });
+  root.querySelectorAll('form').forEach(function(f){
+    f.addEventListener('submit', function(e){ e.preventDefault(); calc(); });
+  });
+  root.querySelector('#clearBtn').addEventListener('click', function(){
+    ids.forEach(function(id){ el[id].value = ''; });
+    calc();
+    el.ftLevel.focus();
+  });
+  calc();
+})();
+</script>
+</body>
+</html>
